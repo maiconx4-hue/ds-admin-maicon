@@ -28,3 +28,8 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Fleet dashboard
+- Apps Script webhook is called only from server functions in src/lib/fleet.functions.ts — avoids browser CORS/redirect issues with script.google.com.
+- Sheet rows keep their original sheet index as `Vehicle.id` so edits map back to the right raw row.
+- "Controle Manual" tab is intentionally browser-local (localStorage) per the user's spec; it never writes to the sheet.

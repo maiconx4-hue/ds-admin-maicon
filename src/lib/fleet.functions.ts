@@ -1,0 +1,51 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+
+const WEBHOOK = "https://script.google.com/macros/s/AKfycby8lh9fla2XLa3n8_SKcSzM7FwNxomv9oVdw_TlFfRrttHWggonBtxgFlI0s4fzITZW/exec";
+
+export const getFleet = createServerFn({ method: "GET" }).handler(async () => {
+  try {
+    const res = await fetch(WEBHOOK, { redirect: "follow" });
+    if (!res.ok) {
+      console.error(`Webhook GET failed [${res.status}]: ${await res.text()}`);
+      return { rows: [] as string[][], error: "Não foi possível ler a planilha.", at: Date.now() };
+    }
+    const json = (await res.json()) as { success?: boolean; data?: unknown[][] };
+    const rows = (json.data ?? []).map((r) => r.map((c) => (c == null ? "" : String(c))));
+    return { rows, error: null as string | null, at: Date.now() };
+  } catch (e) {
+    console.error(e);
+    return { rows: [] as string[][], error: "Falha de conexão com a planilha.", at: Date.now() };
+  }
+});
+
+const saveSchema = z.object({
+  condutor: z.string().max(200),
+  placa: z.string().min(1).max(20),
+  kmAntes: z.number().nullable(),
+  kmAtual: z.number().nullable(),
+  obs: z.string().max(2000),
+  statusOficina: z.string().max(100),
+  status: z.string().max(100),
+});
+
+export const saveVehicle = createServerFn({ method: "POST" })
+  .inputValidator((d) => saveSchema.parse(d))
+  .handler(async ({ data }) => {
+    const res = await fetch(WEBHOOK, {
+      method: "POST",
+      redirect: "follow",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ ...data, kmAntes: data.kmAntes ?? "", kmAtual: data.kmAtual ?? "" }),
+    });
+    const text = await res.text();
+    if (!res.ok) {
+      console.error(`Webhook POST failed [${res.status}]: ${text}`);
+      return { ok: false, message: "A planilha recusou a gravação." };
+    }
+    try {
+      const j = JSON.parse(text) as { success?: boolean; error?: string; message?: string };
+      if (j.success === false) return { ok: false, message: j.error ?? j.message ?? "A planilha recusou a gravação." };
+    } catch { /* non-JSON reply treated as success */ }
+    return { ok: true, message: "Salvo na planilha." };
+  });

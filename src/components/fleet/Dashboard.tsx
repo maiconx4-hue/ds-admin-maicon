@@ -19,7 +19,7 @@ const MANUAL_KEY = "frota-controle-manual-v1";
 
 export function Dashboard() {
   const qc = useQueryClient();
-  const { data, isFetching, refetch } = useSuspenseQuery({ ...fleetQuery, refetchInterval: 60_000 });
+  const { data, isFetching, refetch } = useSuspenseQuery({ ...fleetQuery, refetchInterval: 60_000, refetchIntervalInBackground: true, refetchOnWindowFocus: "always", staleTime: 0 });
   const sheetRows = useMemo(() => parseRows(data.rows), [data.rows]);
   const [tab, setTab] = useState<"sheets" | "manual">("sheets");
   const [manual, setManual] = useState<Vehicle[] | null>(null);
@@ -103,7 +103,7 @@ export function Dashboard() {
               </div>
               <div className="text-muted-foreground">{mounted ? `Última leitura ${lastLabel} · há ${ago}s` : "Carregando…"}</div>
             </div>
-            <Button size="sm" onClick={() => refetch()} disabled={isFetching}>
+            <Button size="sm" onClick={() => refetch({ cancelRefetch: true })}>
               <RefreshCw className={cn(isFetching && "animate-spin")} /> <span className="hidden sm:inline">Atualizar agora</span>
             </Button>
             <Button size="icon" variant="outline" aria-label="Alternar tema" onClick={() => { setDark(!dark); localStorage.setItem("frota-theme", dark ? "light" : "dark"); }}>

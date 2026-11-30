@@ -1,10 +1,10 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Download, Pencil, Search, X } from "lucide-react";
+import { CheckCircle2, Circle, Download, Pencil, Search, X } from "lucide-react";
 import { SITUATION_LABEL, kmRodados, situation, toCsv, type Situation, type Vehicle } from "@/lib/fleet";
 import { cn } from "@/lib/utils";
 
@@ -24,8 +24,26 @@ export function StatusBadge({ text, sit }: { text: string; sit: Situation }) {
   return <span className={cn("inline-flex whitespace-nowrap rounded-full border px-2 py-0.5 text-[11px] font-semibold", sitBadge[sit])}>{text}</span>;
 }
 
+const KM_KEY = "frota-km-check-v1";
+const today = () => new Date().toLocaleDateString("sv-SE");
+
 export function FleetTable({ rows, onEdit }: { rows: Vehicle[]; onEdit: (v: Vehicle) => void }) {
   const [q, setQ] = useState("");
+  const [selected, setSelected] = useState<string | null>(null);
+  const [done, setDone] = useState<Record<string, string>>({});
+  const [day, setDay] = useState("");
+  useEffect(() => {
+    try { setDone(JSON.parse(localStorage.getItem(KM_KEY) ?? "{}") as Record<string, string>); } catch { /* ignore */ }
+    setDay(today());
+    const t = setInterval(() => setDay(today()), 60_000);
+    return () => clearInterval(t);
+  }, []);
+  const toggleDone = (placa: string) => setDone((d) => {
+    const n = { ...d };
+    if (n[placa] === today()) delete n[placa]; else n[placa] = today();
+    localStorage.setItem(KM_KEY, JSON.stringify(n));
+    return n;
+  });
   const [f, setF] = useState<Partial<Record<FKey, string>>>({});
   const options = useMemo(() => {
     const o = {} as Record<FKey, string[]>;
@@ -78,7 +96,7 @@ export function FleetTable({ rows, onEdit }: { rows: Vehicle[]; onEdit: (v: Vehi
           <Table>
             <TableHeader className="bg-muted/60">
               <TableRow>
-                {["Condutor", "Placa", "Modelo", "Supervisor", "Líder", "Cidade", "Atividade", "Horário", "KM antes", "KM atual", "KM rodados", "Últ. lavagem", "Observação", "Status oficina", "Status", ""].map((h) => (
+                {["Condutor", "Placa", "KM antes", "KM atual", "KM rodados", "Modelo", "Supervisor", "Líder", "Cidade", "Atividade", "Horário", "Últ. lavagem", "Observação", "Status oficina", "Status", ""].map((h) => (
                   <TableHead key={h} className="whitespace-nowrap text-xs uppercase">{h}</TableHead>
                 ))}
               </TableRow>
@@ -86,26 +104,41 @@ export function FleetTable({ rows, onEdit }: { rows: Vehicle[]; onEdit: (v: Vehi
             <TableBody>
               {filtered.map((r) => {
                 const sit = situation(r);
+                const isDone = !!day && done[r.placa] === day;
+                const isSel = selected === r.id;
                 return (
-                  <TableRow key={r.id}>
+                  <TableRow key={r.id} data-state={isSel ? "selected" : undefined} onClick={() => setSelected(isSel ? null : r.id)} className={cn("cursor-pointer", isSel && "bg-primary/10 hover:bg-primary/15")}>
                     <TableCell className="whitespace-nowrap font-medium">
-                      <button className="text-left hover:text-primary hover:underline" onClick={() => onEdit(r)}>{r.condutor || "—"}</button>
+                      <button className="text-left hover:text-primary hover:underline" onClick={(e) => { e.stopPropagation(); onEdit(r); }}>{r.condutor || "—"}</button>
                     </TableCell>
-                    <TableCell className="font-mono text-xs">{r.placa}</TableCell>
+                    <TableCell className="whitespace-nowrap font-mono text-xs">
+                      <span className="inline-flex items-center gap-1.5">
+                        {r.placa}
+                        <button
+                          type="button"
+                          aria-label={isDone ? `KM de ${r.placa} concluído` : `KM de ${r.placa} pendente`}
+                          title={isDone ? "Concluído hoje — clique para voltar a pendente" : "Pendente — clique para marcar como concluído"}
+                          onClick={(e) => { e.stopPropagation(); toggleDone(r.placa); }}
+                          className={cn("shrink-0 rounded-full transition-colors", isDone ? "text-ok" : "text-orange-500")}
+                        >
+                          {isDone ? <CheckCircle2 className="size-4" /> : <Circle className="size-4" />}
+                        </button>
+                      </span>
+                    </TableCell>
+                    <TableCell className="text-right font-mono text-xs">{r.kmAntes?.toLocaleString("pt-BR") ?? "—"}</TableCell>
+                    <TableCell className="text-right font-mono text-xs">{r.kmAtual?.toLocaleString("pt-BR") ?? "—"}</TableCell>
+                    <TableCell className="text-right font-mono text-xs font-semibold">{kmRodados(r).toLocaleString("pt-BR")}</TableCell>
                     <TableCell>{r.modelo}</TableCell>
                     <TableCell className="whitespace-nowrap">{r.supervisor}</TableCell>
                     <TableCell className="whitespace-nowrap">{r.lider}</TableCell>
                     <TableCell className="whitespace-nowrap">{r.cidade}</TableCell>
                     <TableCell className="whitespace-nowrap text-xs">{r.atividade}</TableCell>
                     <TableCell className="whitespace-nowrap text-xs">{r.horario}</TableCell>
-                    <TableCell className="text-right font-mono text-xs">{r.kmAntes?.toLocaleString("pt-BR") ?? "—"}</TableCell>
-                    <TableCell className="text-right font-mono text-xs">{r.kmAtual?.toLocaleString("pt-BR") ?? "—"}</TableCell>
-                    <TableCell className="text-right font-mono text-xs font-semibold">{kmRodados(r).toLocaleString("pt-BR")}</TableCell>
                     <TableCell className="text-xs">{r.ultimaLavagem}</TableCell>
                     <TableCell className="max-w-48 truncate text-xs" title={r.obs}>{r.obs}</TableCell>
                     <TableCell><StatusBadge text={r.statusOficina} sit={sit === "oficina" ? "oficina" : "circulacao"} /></TableCell>
                     <TableCell><StatusBadge text={r.status || SITUATION_LABEL[sit]} sit={sit} /></TableCell>
-                    <TableCell><Button variant="ghost" size="icon" aria-label={`Editar ${r.condutor}`} onClick={() => onEdit(r)}><Pencil /></Button></TableCell>
+                    <TableCell><Button variant="ghost" size="icon" aria-label={`Editar ${r.condutor}`} onClick={(e) => { e.stopPropagation(); onEdit(r); }}><Pencil /></Button></TableCell>
                   </TableRow>
                 );
               })}

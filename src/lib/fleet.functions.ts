@@ -3,9 +3,9 @@ import { z } from "zod";
 
 const WEBHOOK = "https://script.google.com/macros/s/AKfycby8lh9fla2XLa3n8_SKcSzM7FwNxomv9oVdw_TlFfRrttHWggonBtxgFlI0s4fzITZW/exec";
 
-export const getFleet = createServerFn({ method: "GET" }).handler(async () => {
+export const getFleet = createServerFn({ method: "POST" }).handler(async () => {
   try {
-    const res = await fetch(WEBHOOK, { redirect: "follow" });
+    const res = await fetch(`${WEBHOOK}?t=${Date.now()}`, { redirect: "follow", cache: "no-store", signal: AbortSignal.timeout(25_000) });
     if (!res.ok) {
       console.error(`Webhook GET failed [${res.status}]: ${await res.text()}`);
       return { rows: [] as string[][], error: "Não foi possível ler a planilha.", at: Date.now() };

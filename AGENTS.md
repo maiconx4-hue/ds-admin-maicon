@@ -33,3 +33,5 @@ use the editor.
 - Apps Script webhook is called only from server functions in src/lib/fleet.functions.ts — avoids browser CORS/redirect issues with script.google.com.
 - Sheet rows keep their original sheet index as `Vehicle.id` so edits map back to the right raw row.
 - "Controle Manual" tab is intentionally browser-local (localStorage) per the user's spec; it never writes to the sheet.
+- getFleet is a POST server fn with no-store + cache-buster — GET responses were cached, so "Atualizar agora" showed stale data.
+- KM pendente/concluído marks are browser-local (localStorage, keyed by placa + date) and reset to pendente on a new day.

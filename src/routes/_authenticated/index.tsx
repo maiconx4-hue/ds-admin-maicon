@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { fleetQuery, Dashboard } from "@/components/fleet/Dashboard";
 
-export const Route = createFileRoute("/")({
+export const Route = createFileRoute("/_authenticated/")({
   head: () => ({
     meta: [
       { title: "Frota Painel — Dashboard de Frota e Condutores" },

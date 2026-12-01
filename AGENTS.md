@@ -35,3 +35,5 @@ use the editor.
 - "Controle Manual" tab is intentionally browser-local (localStorage) per the user's spec; it never writes to the sheet.
 - getFleet is a POST server fn with no-store + cache-buster — GET responses were cached, so "Atualizar agora" showed stale data.
 - KM pendente/concluído marks are browser-local (localStorage, keyed by placa + date) and reset to pendente on a new day.
+- Access: Google sign-in only; a user may enter only if their email is in public.authorized_emails (admin-managed), synced by triggers into public.user_roles — keeps roles out of user-editable data.
+- Dashboard lives under src/routes/_authenticated/ (ssr:false gate); fleet server functions require requireSupabaseAuth + a user_roles row.

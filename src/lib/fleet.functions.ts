@@ -1,9 +1,16 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+
+async function assertAuthorized(supabase: { from: (t: "user_roles") => any }, userId: string) {
+  const { data } = await supabase.from("user_roles").select("role").eq("user_id", userId);
+  if (!data || data.length === 0) throw new Error("Acesso não autorizado");
+}
 
 const WEBHOOK = "https://script.google.com/macros/s/AKfycby8lh9fla2XLa3n8_SKcSzM7FwNxomv9oVdw_TlFfRrttHWggonBtxgFlI0s4fzITZW/exec";
 
-export const getFleet = createServerFn({ method: "POST" }).handler(async () => {
+export const getFleet = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
+  await assertAuthorized(context.supabase, context.userId);
   try {
     const res = await fetch(`${WEBHOOK}?t=${Date.now()}`, { redirect: "follow", cache: "no-store", signal: AbortSignal.timeout(25_000) });
     if (!res.ok) {
@@ -30,8 +37,10 @@ const saveSchema = z.object({
 });
 
 export const saveVehicle = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
   .inputValidator((d) => saveSchema.parse(d))
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
+    await assertAuthorized(context.supabase, context.userId);
     const res = await fetch(WEBHOOK, {
       method: "POST",
       redirect: "follow",

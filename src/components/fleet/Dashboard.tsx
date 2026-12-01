@@ -7,6 +7,9 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Link, useNavigate, useRouteContext } from "@tanstack/react-router";
+import { LogOut, ShieldCheck } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
 import { getFleet, saveVehicle } from "@/lib/fleet.functions";
 import { kmRodados, parseRows, situation, type Vehicle } from "@/lib/fleet";
 import { CityChart, DriversChart, StatusDonut, SupervisorChart } from "./Charts";
@@ -26,6 +29,14 @@ export function Dashboard() {
   const [hideIdle, setHideIdle] = useState(false);
   const [editing, setEditing] = useState<Vehicle | null>(null);
   const [dark, setDark] = useState(false);
+  const { access } = useRouteContext({ from: "/_authenticated" });
+  const navigate = useNavigate();
+  async function signOut() {
+    await qc.cancelQueries();
+    qc.clear();
+    await supabase.auth.signOut();
+    navigate({ to: "/auth", replace: true });
+  }
   const [now, setNow] = useState(() => data.at);
   const [mounted, setMounted] = useState(false);
 
@@ -106,6 +117,10 @@ export function Dashboard() {
             <Button size="sm" onClick={() => refetch({ cancelRefetch: true })}>
               <RefreshCw className={cn(isFetching && "animate-spin")} /> <span className="hidden sm:inline">Atualizar agora</span>
             </Button>
+            {access.isAdmin && (
+              <Button asChild size="icon" variant="outline" aria-label="Acessos autorizados"><Link to="/acessos"><ShieldCheck /></Link></Button>
+            )}
+            <Button size="icon" variant="outline" aria-label="Sair" onClick={signOut}><LogOut /></Button>
             <Button size="icon" variant="outline" aria-label="Alternar tema" onClick={() => { setDark(!dark); localStorage.setItem("frota-theme", dark ? "light" : "dark"); }}>
               {dark ? <Sun /> : <Moon />}
             </Button>

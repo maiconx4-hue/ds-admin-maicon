@@ -1,0 +1,1 @@
+insert into public.authorized_emails (email, role) values ('maicon.x4@gmail.com', 'admin') on conflict (email) do update set role = 'admin';

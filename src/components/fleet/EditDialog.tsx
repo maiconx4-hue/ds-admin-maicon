@@ -63,6 +63,8 @@ export function EditDialog({ vehicle, saving, target, onClose, onSave }: Props) 
             {text("reboque", "Reboque")}
             {text("cidade", "Cidade")}
             {text("equipe", "Equipe")}
+            {text("horario", "Horário")}
+            {text("ultimaLavagem", "Última lavagem")}
           </div>
 
           <div className="grid grid-cols-3 gap-3">
@@ -113,16 +115,16 @@ export function EditDialog({ vehicle, saving, target, onClose, onSave }: Props) 
 
           <div className="rounded-lg border border-dashed bg-muted/40 p-3">
             <div className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-              <Clock className="size-3.5" /> Automático · horário e data não mudam aqui
+              <Clock className="size-3.5" /> Automático · a planilha preenche estes campos
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="grid gap-1.5">
-                <Label htmlFor="ed-horario">Horário</Label>
-                <Input id="ed-horario" readOnly tabIndex={-1} aria-readonly value={form.horario} className="cursor-not-allowed bg-muted/60" />
+                <Label htmlFor="ed-ultmod">Últ. modificação</Label>
+                <Input id="ed-ultmod" readOnly tabIndex={-1} aria-readonly value={form.ultimaModificacao} className="cursor-not-allowed bg-muted/60" />
               </div>
               <div className="grid gap-1.5">
-                <Label htmlFor="ed-lavagem">Última lavagem</Label>
-                <Input id="ed-lavagem" readOnly tabIndex={-1} aria-readonly value={form.ultimaLavagem} className="cursor-not-allowed bg-muted/60" />
+                <Label htmlFor="ed-horamod">Hora modificação</Label>
+                <Input id="ed-horamod" readOnly tabIndex={-1} aria-readonly value={form.horaModificacao} className="cursor-not-allowed bg-muted/60" />
               </div>
             </div>
           </div>

@@ -28,7 +28,15 @@ export const getFleet = createServerFn({ method: "POST" }).middleware([requireSu
 
 const saveSchema = z.object({
   condutor: z.string().max(200),
+  atividade: z.string().max(200),
+  supervisor: z.string().max(200),
+  lider: z.string().max(200),
   placa: z.string().min(1).max(20),
+  modelo: z.string().max(200),
+  cota: z.string().max(100),
+  reboque: z.string().max(100),
+  cidade: z.string().max(100),
+  equipe: z.string().max(200),
   kmAntes: z.number().nullable(),
   kmAtual: z.number().nullable(),
   obs: z.string().max(2000),

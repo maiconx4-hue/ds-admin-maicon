@@ -59,3 +59,37 @@ export function toCsv(rows: Vehicle[]) {
   const lines = rows.map((v) => [v.condutor, v.atividade, v.supervisor, v.lider, v.placa, v.modelo, v.cota, v.reboque, v.cidade, v.horario, v.kmAntes ?? "", v.kmAtual ?? "", v.ultimaLavagem, v.equipe, v.obs, v.statusOficina, v.status, kmRodados(v)].map(esc).join(";"));
   return "\uFEFF" + [head.map(esc).join(";"), ...lines].join("\n");
 }
+
+/** Campos que o usuário pode editar no pop-up. Horário e última lavagem são automáticos. */
+export const EDITABLE_FIELDS = [
+  "condutor", "atividade", "supervisor", "lider", "placa", "modelo", "cota", "reboque", "cidade",
+  "kmAntes", "kmAtual", "equipe", "obs", "statusOficina", "status",
+] as const;
+export type EditableField = (typeof EDITABLE_FIELDS)[number];
+export type TextKey = Exclude<keyof Vehicle, "id" | "kmAntes" | "kmAtual">;
+export const AUTOMATIC_FIELDS = ["horario", "ultimaLavagem"] as const;
+
+/** Coluna da planilha (0 a 16) de cada campo editável; 9 = horário, 12 = última lavagem. */
+export const COLUMN_INDEX: Record<EditableField, number> = {
+  condutor: 0, atividade: 1, supervisor: 2, lider: 3, placa: 4, modelo: 5, cota: 6, reboque: 7, cidade: 8,
+  kmAntes: 10, kmAtual: 11, equipe: 13, obs: 14, statusOficina: 15, status: 16,
+};
+
+/** Corpo enviado ao Webhook: todos os campos editáveis, nunca os automáticos. */
+export function toSheetPayload(v: Vehicle): Record<EditableField, string | number | null> {
+  const p = {} as Record<EditableField, string | number | null>;
+  for (const f of EDITABLE_FIELDS) p[f] = v[f];
+  return p;
+}
+
+/** Aplica as edições na linha da planilha preservando as colunas automáticas. */
+export function applyToRow(row: string[], v: Vehicle): string[] {
+  const out = [...row];
+  for (const f of EDITABLE_FIELDS) {
+    const i = COLUMN_INDEX[f];
+    while (out.length <= i) out.push("");
+    const val = v[f];
+    out[i] = val == null ? "" : typeof val === "number" ? String(val) : val;
+  }
+  return out;
+}

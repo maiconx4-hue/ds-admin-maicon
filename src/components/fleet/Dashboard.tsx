@@ -11,7 +11,7 @@ import { Link, useNavigate, useRouteContext } from "@tanstack/react-router";
 import { LogOut, ShieldCheck } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { getFleet, saveVehicle } from "@/lib/fleet.functions";
-import { kmRodados, parseRows, situation, type Vehicle } from "@/lib/fleet";
+import { applyToRow, kmRodados, parseRows, situation, toSheetPayload, type Vehicle } from "@/lib/fleet";
 import { CityChart, DriversChart, StatusDonut, SupervisorChart } from "./Charts";
 import { FleetTable } from "./FleetTable";
 import { EditDialog } from "./EditDialog";
@@ -56,7 +56,7 @@ export function Dashboard() {
 
   const save = useServerFn(saveVehicle);
   const mutation = useMutation({
-    mutationFn: (v: Vehicle) => save({ data: { condutor: v.condutor, placa: v.placa, kmAntes: v.kmAntes, kmAtual: v.kmAtual, obs: v.obs, statusOficina: v.statusOficina, status: v.status } }),
+    mutationFn: (v: Vehicle) => save({ data: toSheetPayload(v) }),
   });
 
   const rows = tab === "sheets" ? sheetRows : manual ?? [];
@@ -80,10 +80,8 @@ export function Dashboard() {
         if (!res.ok) { toast.error(res.message); return; }
         qc.setQueryData(fleetQuery.queryKey, (old) => {
           if (!old) return old;
-          const copy = old.rows.map((r) => [...r]);
-          const row = copy[Number(v.id)];
-          if (row) { row[0] = v.condutor; row[10] = v.kmAntes != null ? String(v.kmAntes) : ""; row[11] = v.kmAtual != null ? String(v.kmAtual) : ""; row[14] = v.obs; row[15] = v.statusOficina; row[16] = v.status; }
-          return { ...old, rows: copy };
+          const idx = Number(v.id);
+          return { ...old, rows: old.rows.map((r, i) => (i === idx ? applyToRow(r, v) : r)) };
         });
         setEditing(null);
         toast.success("Alterações salvas na planilha Google.");

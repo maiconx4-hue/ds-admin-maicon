@@ -5,8 +5,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { STATUS_OFICINA_OPTIONS, STATUS_OPTIONS, kmRodados, toKm, type Vehicle } from "@/lib/fleet";
-import { Loader2 } from "lucide-react";
+import { STATUS_OFICINA_OPTIONS, STATUS_OPTIONS, kmRodados, toKm, type TextKey, type Vehicle } from "@/lib/fleet";
+import { Clock, Loader2 } from "lucide-react";
 
 type Props = {
   vehicle: Vehicle | null;
@@ -34,9 +34,16 @@ export function EditDialog({ vehicle, saving, target, onClose, onSave }: Props) 
   const invalid = antes != null && atual != null && atual < antes;
   const set = (k: keyof Vehicle, v: string) => setForm({ ...form, [k]: v });
 
+  const text = (k: TextKey, label: string, className?: string) => (
+    <div className="grid gap-1.5">
+      <Label htmlFor={`ed-${k}`}>{label}</Label>
+      <Input id={`ed-${k}`} className={className} value={form[k] ?? ""} onChange={(e) => set(k, e.target.value)} />
+    </div>
+  );
+
   return (
     <Dialog open={!!vehicle} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="max-h-[90vh] gap-3 overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>Edição rápida</DialogTitle>
           <DialogDescription>
@@ -45,10 +52,19 @@ export function EditDialog({ vehicle, saving, target, onClose, onSave }: Props) 
           </DialogDescription>
         </DialogHeader>
         <div className="grid gap-4">
-          <div className="grid gap-1.5">
-            <Label htmlFor="ed-condutor">Condutores</Label>
-            <Input id="ed-condutor" value={form.condutor} onChange={(e) => set("condutor", e.target.value)} />
+          <div className="grid gap-3 sm:grid-cols-2">
+            {text("condutor", "Condutores")}
+            {text("atividade", "Atividade")}
+            {text("supervisor", "Supervisor")}
+            {text("lider", "Líder")}
+            {text("placa", "Placa", "font-mono")}
+            {text("modelo", "Modelo")}
+            {text("cota", "Cota gasolina")}
+            {text("reboque", "Reboque")}
+            {text("cidade", "Cidade")}
+            {text("equipe", "Equipe")}
           </div>
+
           <div className="grid grid-cols-3 gap-3">
             <div className="grid gap-1.5">
               <Label htmlFor="ed-kma">KM antes</Label>
@@ -66,10 +82,12 @@ export function EditDialog({ vehicle, saving, target, onClose, onSave }: Props) 
             </div>
           </div>
           {invalid && <p className="text-xs text-destructive">KM atual menor que KM antes.</p>}
+
           <div className="grid gap-1.5">
             <Label htmlFor="ed-obs">Observação</Label>
             <Textarea id="ed-obs" rows={3} className="field-sizing-content min-h-20" value={form.obs} onChange={(e) => set("obs", e.target.value)} />
           </div>
+
           <div className="grid grid-cols-2 gap-3">
             <div className="grid gap-1.5">
               <Label>Status oficina</Label>
@@ -90,6 +108,22 @@ export function EditDialog({ vehicle, saving, target, onClose, onSave }: Props) 
                   {withCurrent(STATUS_OPTIONS, form.status).map((o) => <SelectItem key={o} value={o}>{o}</SelectItem>)}
                 </SelectContent>
               </Select>
+            </div>
+          </div>
+
+          <div className="rounded-lg border border-dashed bg-muted/40 p-3">
+            <div className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+              <Clock className="size-3.5" /> Automático · horário e data não mudam aqui
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid gap-1.5">
+                <Label htmlFor="ed-horario">Horário</Label>
+                <Input id="ed-horario" readOnly tabIndex={-1} aria-readonly value={form.horario} className="cursor-not-allowed bg-muted/60" />
+              </div>
+              <div className="grid gap-1.5">
+                <Label htmlFor="ed-lavagem">Última lavagem</Label>
+                <Input id="ed-lavagem" readOnly tabIndex={-1} aria-readonly value={form.ultimaLavagem} className="cursor-not-allowed bg-muted/60" />
+              </div>
             </div>
           </div>
         </div>
